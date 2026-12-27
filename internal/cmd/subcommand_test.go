@@ -1,12 +1,13 @@
 package cmd
 
 import (
+	"bytes"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	configpkg "github.com/lets-cli/lets/internal/config/config"
 	"github.com/lets-cli/lets/internal/docopt"
-	"github.com/spf13/cobra"
 )
 
 func TestNewSubcommandUsesDocoptHelpMetadata(t *testing.T) {
@@ -87,27 +88,25 @@ Options:
 	}
 }
 
-func TestSubcommandHelpArg(t *testing.T) {
+func TestHelpForSubcommand(t *testing.T) {
 	command := &configpkg.Command{
 		Name:        "release",
 		GroupName:   "Common",
-		Description: "Create tag and push",
+		Description: "Create a release.\nPush the tag to the remote.",
 	}
 
 	root := CreateRootCommand("v0.0.0-test", "")
 	subCmd := newSubcommand(command, nil, false, nil)
 	root.AddCommand(subCmd)
-	root.SetArgs([]string{"release", "--help"})
+	root.SetArgs([]string{"help", command.Name})
 
-	called := false
-	subCmd.SetHelpFunc(func(*cobra.Command, []string) {
-		called = true
-	})
+	var out bytes.Buffer
+	root.SetOut(&out)
 
 	if err := root.Execute(); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !called {
-		t.Fatal("expected subcommand help to be called")
+	if !strings.Contains(out.String(), command.Description) {
+		t.Fatalf("expected command description in help, got %q", out.String())
 	}
 }
