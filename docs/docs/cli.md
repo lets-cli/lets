@@ -21,6 +21,7 @@ title: CLI options
 Use `lets help <command>` to read a project command's description and options without running it.
 In `lets <command> --help` or `lets <command> -h`, the flag belongs to the project command.
 The command runs if its options accept the flag, even if the script ignores it.
+If the command rejects the flag, lets reports the option error before running the global `init` or the command's `after` script.
 
 Upgrade the lets binary with `lets self upgrade`. Use `lets self upgrade --pre` to opt into the latest prerelease.
 

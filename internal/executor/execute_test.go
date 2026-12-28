@@ -125,6 +125,28 @@ func execCtx(command *config.Command) *Context {
 	return NewExecutorCtx(context.Background(), command)
 }
 
+func TestRejectedOptionsRunNoScripts(t *testing.T) {
+	for _, flag := range []string{"--help", "-h"} {
+		t.Run(flag, func(t *testing.T) {
+			cfg := newTestCfg(t)
+			cfg.Init = "init-script"
+			cmd := newCmd("build", "build-script")
+			cmd.SkipDocopts = false
+			cmd.Docopts = "Usage: lets build [--verbose]"
+			cmd.Args = []string{flag}
+			cmd.After = "cleanup"
+			r := newRecordingRunner()
+
+			if err := NewExecutor(cfg, r.run).Execute(execCtx(cmd)); err == nil {
+				t.Fatalf("expected %s to be rejected", flag)
+			}
+			if scripts := r.allScripts(); len(scripts) != 0 {
+				t.Fatalf("unexpected scripts for rejected arguments: %v", scripts)
+			}
+		})
+	}
+}
+
 // TestInitRunsOnce verifies that cfg.Init is executed on the first Execute() call
 // and skipped on all subsequent calls to the same Executor.
 func TestInitRunsOnce(t *testing.T) {

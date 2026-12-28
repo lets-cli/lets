@@ -5,7 +5,7 @@ title: Changelog
 
 ## [Unreleased](https://github.com/lets-cli/lets/releases/tag/v0.0.X)
 
-* `[Fixed]` Restore `--help` and `-h` forwarding for project commands. Use `lets help <command>` to see the help text without running the command.
+* `[Fixed]` Restore `--help` and `-h` forwarding for project commands. Use `lets help <command>` to see the help text without running the command. Invalid command options now fail before the `init` and `after` scripts run.
 
 ## [0.0.64](https://github.com/lets-cli/lets/releases/tag/v0.0.64)
 

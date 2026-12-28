@@ -125,13 +125,16 @@ setup() {
 @test "command_options: pass --help to the underlying command" {
     run lets test-proxy-options --help
     assert_success
-    assert_output "--help"
+    assert_line --index 0 "--help"
+    [ "${#lines[@]}" -eq 1 ]
 }
 
 @test "command_options: pass -h after a positional argument" {
     run lets test-proxy-options build -h
     assert_success
-    assert_output $'build\n-h'
+    assert_line --index 0 'build'
+    assert_line --index 1 '-h'
+    [ "${#lines[@]}" -eq 2 ]
 }
 
 @test "command_options: should not break json argument" {
