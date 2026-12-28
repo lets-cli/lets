@@ -5,6 +5,8 @@ title: Changelog
 
 ## [Unreleased](https://github.com/lets-cli/lets/releases/tag/v0.0.X)
 
+* `[Fixed]` Restore `--help` and `-h` forwarding for project commands. Use `lets help <command>` to see the help text without running the command. Invalid command options now fail before the `init` and `after` scripts run.
+
 ## [0.0.64](https://github.com/lets-cli/lets/releases/tag/v0.0.64)
 
 * `[Changed]` **Breaking.** Commands run in the directory `lets` was invoked from, whatever config was loaded and wherever that config lives. In `0.0.63` they ran in the config file's directory instead, which changed behaviour for `lets -c some/dir/lets.yaml` and for running `lets` from a subdirectory of a project. See [Where commands run](/docs/where_commands_run).

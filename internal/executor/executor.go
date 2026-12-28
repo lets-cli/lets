@@ -81,6 +81,26 @@ func ChildExecutorCtx(ctx *Context, command *config.Command) *Context {
 // Execute executes command and it depends recursively
 // Command can be executed in parallel.
 func (e *Executor) Execute(ctx *Context) error {
+	cmd := ctx.command
+
+	var opts docopt.Opts
+
+	// Reject invalid arguments before running init or registering the after script.
+	if !cmd.SkipDocopts {
+		ctx.logger.Debug("parse docopt: %s, args: %s", cmd.Docopts, cmd.Args)
+
+		var err error
+
+		opts, err = docopt.Parse(cmd.Name, cmd.Args, cmd.Docopts)
+		if err != nil {
+			// TODO if accept_args, just continue with what we got
+			//  but this may  require changes in go-docopt
+			return prependToChain(cmd.Name, formatOptsUsageError(err, opts, cmd.Name, cmd.Docopts))
+		}
+
+		ctx.logger.Debug("docopt parsed: %v", opts)
+	}
+
 	if e.cfg.Init != "" && !e.initCalled {
 		e.initCalled = true
 		if err := e.runCmd(ctx, &config.Cmd{Script: e.cfg.Init}); err != nil {
@@ -88,7 +108,13 @@ func (e *Executor) Execute(ctx *Context) error {
 		}
 	}
 
-	if ctx.command.Cmds.Parallel {
+	// Init runs without the command option environment.
+	if !cmd.SkipDocopts {
+		cmd.Options = docopt.OptsToLetsOpt(opts)
+		cmd.CliOptions = docopt.OptsToLetsCli(opts)
+	}
+
+	if cmd.Cmds.Parallel {
 		return e.executeParallel(ctx)
 	}
 
@@ -110,7 +136,7 @@ func (e *Executor) execute(ctx *Context) error {
 		}
 	}()
 
-	if err := e.initCmd(ctx); err != nil {
+	if err := e.initChecksum(ctx); err != nil {
 		return prependToChain(command.Name, err)
 	}
 
@@ -159,30 +185,11 @@ func formatOptsUsageError(err error, opts docopt.Opts, cmdName string, rawOption
 	return fmt.Errorf("%s\n\n%s", errTpl, rawOptions)
 }
 
-// Init Command before execution:
-// - parse docopt
-// - calculate checksum.
-func (e *Executor) initCmd(ctx *Context) error {
+func (e *Executor) initChecksum(ctx *Context) error {
 	cmd := ctx.command
 
 	if cmd.DeprecatedPersistChecksum {
 		ctx.logger.Warn("command uses deprecated 'persist_checksum'; use 'checksum.persist' instead")
-	}
-
-	if !cmd.SkipDocopts {
-		ctx.logger.Debug("parse docopt: %s, args: %s", cmd.Docopts, cmd.Args)
-
-		opts, err := docopt.Parse(cmd.Name, cmd.Args, cmd.Docopts)
-		if err != nil {
-			// TODO if accept_args, just continue with what we got
-			//  but this may  require changes in go-docopt
-			return formatOptsUsageError(err, opts, cmd.Name, cmd.Docopts)
-		}
-
-		ctx.logger.Debug("docopt parsed: %v", opts)
-
-		cmd.Options = docopt.OptsToLetsOpt(opts)
-		cmd.CliOptions = docopt.OptsToLetsCli(opts)
 	}
 
 	checksumShell := e.cfg.Shell
@@ -284,7 +291,7 @@ func (e *Executor) executeParallel(ctx *Context) error {
 		}
 	}()
 
-	if err := e.initCmd(ctx); err != nil {
+	if err := e.initChecksum(ctx); err != nil {
 		return prependToChain(command.Name, err)
 	}
 

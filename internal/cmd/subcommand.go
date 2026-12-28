@@ -165,16 +165,6 @@ func isHidden(cmdName string, showAll bool) bool {
 	return false
 }
 
-func hasHelpArg(args []string) bool {
-	for _, arg := range args {
-		if arg == "--help" || arg == "-h" {
-			return true
-		}
-	}
-
-	return false
-}
-
 func buildCommandUse(commandName string, usage string) string {
 	lines := make([]string, 0)
 
@@ -233,10 +223,6 @@ func newSubcommand(command *config.Command, conf *config.Config, showAll bool, o
 		GroupID: "main",
 		Hidden:  isHidden(command.Name, showAll),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if hasHelpArg(args) {
-				return cmd.Help()
-			}
-
 			command.Args = append(command.Args, prepareArgs(command.Name, os.Args)...)
 			command.Cmds.AppendArgs(args)
 
@@ -264,13 +250,11 @@ func newSubcommand(command *config.Command, conf *config.Config, showAll bool, o
 
 			return executor.NewExecutor(conf, executor.NewShellRunner(conf, out)).Execute(ctx)
 		},
-		// we use docopt to parse flags on our own, so any flag is valid flag here
+		// Leave all flags, including --help and -h, to the project command and docopt.
 		FParseErrWhitelist: cobra.FParseErrWhitelist{UnknownFlags: true},
 		Args:               cobra.ArbitraryArgs,
-		// disables builtin --help flag
 		DisableFlagParsing: true,
-		// print help message manyally
-		SilenceUsage: true,
+		SilenceUsage:       true,
 	}
 
 	subCmd.Annotations = buildCommandAnnotations(command, docopts)
