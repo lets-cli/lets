@@ -177,16 +177,17 @@ func ParseDocoptParts(docopt string) docoptParts {
 	section := ""
 
 	for line := range strings.SplitSeq(docopt, "\n") {
+		trimmed := strings.TrimLeft(line, " \t")
 		switch {
-		case strings.HasPrefix(line, "Usage:"):
+		case strings.HasPrefix(trimmed, "Usage:"):
 			section = "usage"
-			line = strings.TrimSpace(strings.TrimPrefix(line, "Usage:"))
-		case strings.HasPrefix(line, "Options:"):
+			line = strings.TrimSpace(strings.TrimPrefix(trimmed, "Usage:"))
+		case strings.HasPrefix(trimmed, "Options:"):
 			section = "options"
-			line = strings.TrimSpace(strings.TrimPrefix(line, "Options:"))
-		case strings.HasPrefix(line, "Example:"):
+			line = strings.TrimSpace(strings.TrimPrefix(trimmed, "Options:"))
+		case strings.HasPrefix(trimmed, "Example:"):
 			section = "example"
-			line = strings.TrimSpace(strings.TrimPrefix(line, "Example:"))
+			line = strings.TrimSpace(strings.TrimPrefix(trimmed, "Example:"))
 		}
 
 		if section == "" || line == "" {
