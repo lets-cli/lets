@@ -1,6 +1,9 @@
 package docopt
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const releaseDocopt = `Usage: lets release <version> --message=<message>
 
@@ -66,5 +69,37 @@ func TestParseHelpOptions(t *testing.T) {
 	}
 	if helpOptions[1].Long != "--message" {
 		t.Fatalf("unexpected second long: %q", helpOptions[1].Long)
+	}
+}
+
+func TestParseDocoptPartsIndentedHeaders(t *testing.T) {
+	const indentedDocopt = `Usage: lets test [<test>] [-v]
+
+  Options:
+      <test>                  path to the test or module
+      -v                         verbose level 1
+  Example:
+    lets test
+`
+
+	parts := ParseDocoptParts(indentedDocopt)
+	if parts.Usage != "lets test [<test>] [-v]" {
+		t.Fatalf("unexpected usage: %q", parts.Usage)
+	}
+
+	if parts.Options == "" {
+		t.Fatalf("expected non-empty options, got empty")
+	}
+
+	if strings.TrimSpace(parts.Example) != "lets test" {
+		t.Fatalf("unexpected example: %q", parts.Example)
+	}
+
+	helpOptions := ParseHelpOptions(indentedDocopt, "test")
+	if len(helpOptions) != 2 {
+		t.Fatalf("expected 2 help options, got %d (%+v)", len(helpOptions), helpOptions)
+	}
+	if helpOptions[0].Display != "<test>" || helpOptions[1].Display != "-v" {
+		t.Fatalf("unexpected help options: %+v", helpOptions)
 	}
 }
